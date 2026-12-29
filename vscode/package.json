@@ -1,0 +1,71 @@
+{
+  "name": "iris-since",
+  "displayName": "IRIS Since",
+  "description": "Marks ObjectScript that will not run on an older InterSystems IRIS version, and shows since when a system class or member exists.",
+  "version": "1.0.0",
+  "publisher": "zion-amsalem",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "intersystems",
+    "iris",
+    "objectscript",
+    "compatibility"
+  ],
+  "main": "./extension.js",
+  "files": [
+    "core.js",
+    "extension.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "irisSince.selectVersion",
+        "title": "Select oldest supported version",
+        "category": "IRIS Since"
+      },
+      {
+        "command": "irisSince.selectIndex",
+        "title": "Choose index file",
+        "category": "IRIS Since"
+      }
+    ],
+    "configuration": {
+      "title": "IRIS Since",
+      "properties": {
+        "irisSince.index": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the index.json built by iris_since.py. Relative paths start at the first workspace folder."
+        },
+        "irisSince.targetVersion": {
+          "type": "string",
+          "default": "",
+          "description": "Oldest IRIS version the code has to run on, such as 2026.1. Empty means the oldest version in the index."
+        }
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xionams/iris-since.git",
+    "directory": "vscode"
+  }
+}
