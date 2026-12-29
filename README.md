@@ -98,6 +98,10 @@ All calls need a login (Basic).
 | `GET /since/api/diff?old=2026.1&new=2026.3` | added, removed, changed |
 | `POST /since/api/check?target=2026.1` | problems in the code sent as the body |
 
+```bash
+curl -u _SYSTEM:SYS -H "Content-Type: text/plain" --data-binary @MyClass.cls "http://localhost:52773/since/api/check?target=2026.1"
+```
+
 ## Limits
 
 - An item found in the oldest snapshot is shown as "or earlier", because it may be older.
