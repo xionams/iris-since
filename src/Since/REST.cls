@@ -42,6 +42,14 @@ ClassMethod Check() As %Status
         }
         set code = $zconvert(%request.Content.Read(..#MAXCODE), "I", "UTF8")
     }
+    // A form content type, the default of curl, is parsed by the server and leaves no body.
+    // Without this, the caller would read "no problems" for code that was never checked.
+    if code = "" {
+        set %response.Status = "400 Bad Request"
+        set %response.ContentType = "application/json"
+        write {"error":"no code received: send it with Content-Type: text/plain"}.%ToJSON()
+        quit $$$OK
+    }
     quit ..Reply("check", $get(%request.Data("target", 1)), code)
 }
 
