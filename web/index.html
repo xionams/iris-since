@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>IRIS Since</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#eef0f3,#1c232a);--mute:light-dark(#55606b,#9aa7b3);--hit:light-dark(#ffd84a,#ffd84a)}
+*{box-sizing:border-box;min-width:0}body{margin:0 auto;max-width:1000px;padding:28px 16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:34px;line-height:1.1;margin:0 0 4px}p{color:var(--mute);margin:0 0 20px}
+nav{display:flex;gap:4px;margin-bottom:20px;flex-wrap:wrap}button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--mute);border-radius:6px;background:var(--bg);padding:9px 14px}
+nav button{border-color:transparent;background:var(--soft)}nav button[aria-pressed=true],.go{background:var(--hit);color:#101418;border-color:var(--hit);font-weight:600}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+input[type=search],textarea{width:100%}textarea{font:14px/1.5 ui-monospace,monospace;height:220px}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.item{padding:12px 0;border-top:1px solid var(--soft);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}.item b{overflow-wrap:anywhere;font:600 15px ui-monospace,monospace}
+.item small{color:var(--mute);grid-column:1/-1;overflow-wrap:anywhere}.new{background:var(--hit);color:#101418;padding:0 8px;border-radius:4px}
+h2{font-size:20px;margin:24px 0 8px}[hidden]{display:none!important}
+</style></head><body>
+<h1>IRIS Since</h1><p id="info">Loading…</p>
+<form id="login" class="row" hidden><label>User <input id="user" autocomplete="username"></label><label>Password <input id="pass" type="password" autocomplete="current-password"></label><button class="go">Log in</button></form>
+<div id="app" hidden><nav><button data-t="find">Find</button><button data-t="diff">What changed</button><button data-t="check">Check my code</button></nav>
+<section id="find"><input type="search" id="q" placeholder="%Net.HttpRequest, ConfigStore, SSLConfiguration" aria-label="Class or member name"></section>
+<section id="diff"><div class="row"><label>From <select id="old"></select></label><label>to <select id="new"></select></label><button class="go" id="godiff">Compare</button></div></section>
+<section id="check"><textarea id="code" aria-label="ObjectScript code" placeholder="Paste ObjectScript code"></textarea><div class="row" style="margin-top:10px"><label>Will it run on <select id="target"></select></label><button class="go" id="gocheck">Check</button></div></section>
+<main id="out" aria-live="polite"></main></div>
+<script>
+{const $=i=>document.getElementById(i),out=$('out');let versions=[],run=0,auth='';
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const api=async(p,o)=>{const r=await fetch('/since/api/'+p,{...o,headers:{...o?.headers,...(auth&&{Authorization:auth})}});if(r.status===401)throw Error('login');const j=await r.json();if(!r.ok||j.error)throw Error(j.error||r.statusText);return j};
+const item=(name,when,notes,mark)=>{const d=el('div',null,'item');d.append(el('b',name),el('span',when,mark?'new':''));for(const n of notes||[])d.append(el('small',n));return d};
+const show=(...n)=>out.replaceChildren(...n);
+const go=async f=>{const id=++run;try{const r=await f();if(id===run)show(...r)}catch(e){if(id===run)show(el('p','Error: '+e.message))}};
+const tab=t=>{for(const s of document.querySelectorAll('section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.t===t);run++;show()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>tab(b.dataset.t);
+const find=()=>go(async()=>{const q=$('q').value.trim();if(!q)return[];const r=await api('search?q='+encodeURIComponent(q));
+ return r.length?[...(r.length===200?[el('p','First 200 matches. Type more to narrow it down.')]:[]),...r.map(x=>item(x.name,x.when,[x.kind,...(x.sig.length>1?x.sig.map(s=>s[0]+': '+s[1]):[])],x.when.startsWith('since')))]:[el('p','Nothing found.')]});
+let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(find,250)};
+const pretty=k=>{const[a,c,n]=k.split('|');return[n?c+'.'+n:c,a]};
+$('godiff').onclick=()=>go(async()=>{const r=await api('diff?old='+encodeURIComponent($('old').value)+'&new='+encodeURIComponent($('new').value)),o=[];
+ for(const k of['added','removed'])o.push(el('h2',r[k].length+' '+k),...r[k].map(x=>item(...pretty(x))));
+ o.push(el('h2',r.changed.length+' changed'),...r.changed.map(([x,a,b])=>item(...pretty(x),['was: '+a,'now: '+b])));return o});
+$('gocheck').onclick=()=>go(async()=>{const r=await api('check?target='+encodeURIComponent($('target').value),{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:$('code').value});
+ return[el('h2',r.length?r.length+' problem'+(r.length>1?'s':''):'No problems found'),...(r.length?[]:[el('p','Calls through object variables are not checked.')]),...r.map(x=>item('line '+x.line+': '+x.name,x.why,null,true))]});
+const start=()=>api('versions').then(r=>{versions=r.versions;$('login').hidden=true;$('app').hidden=false;$('info').textContent=r.items.toLocaleString('en')+' system classes and members from IRIS '+versions.join(', ');
+ for(const i of['old','new','target'])$(i).replaceChildren(...versions.map(v=>el('option',v)));$('new').value=versions.at(-1);$('q').focus()})
+ .catch(e=>{if(e.message!=='login')return $('info').textContent='Error: '+e.message;$('info').textContent=auth?'Wrong user or password.':'Log in with your IRIS user.';$('login').hidden=false;$('user').focus()});
+$('login').onsubmit=e=>{e.preventDefault();auth='Basic '+btoa(String.fromCharCode(...new TextEncoder().encode($('user').value+':'+$('pass').value)));$('pass').value='';start()};
+start();
+tab('find')}
+</script></body></html>
