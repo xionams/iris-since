@@ -1,0 +1,6 @@
+zn "%SYS"
+do ##class(Security.Users).UnExpireUserPasswords("*")
+zn "USER"
+zpm "load /home/irisowner/since -v"
+if ##class(%File).DirectoryExists("/home/irisowner/since/snapshots") do ##class(Since.Setup).Import("/home/irisowner/since/snapshots")
+halt
