@@ -1,0 +1,6 @@
+.git
+__pycache__
+index.json*
+vscode
+docs
+*.vsix
