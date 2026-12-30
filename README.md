@@ -57,7 +57,7 @@ Open <http://localhost:52773/since/> (with the last slash) and log in with `_SYS
 Needs IRIS with Embedded Python and permission to write to the manager directory.
 
 ```objectscript
-zpm "load /path/to/iris-since"
+zpm "install iris-since"
 ```
 
 This indexes your own version. Add snapshots of other versions, one file or a whole directory:
